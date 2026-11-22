@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JP Express – Europe Rate Copy Tool</title>
+<style>
+  :root{
+    --bg:#f3f5f9; --card:#fff; --ink:#16202e; --muted:#5d6b7e; --line:#d9dfe9;
+    --z1:#1f5fbf; --z2:#d62839; --z3:#1b8a4b; --accent:#16202e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+  .wrap{max-width:none;margin:0;padding:16px 24px;display:flex;flex-direction:column;min-height:100vh}
+  header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:1.4rem;letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1.2fr 1.1fr 1.2fr;gap:16px;margin-top:14px;flex:1;min-height:0}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}textarea{min-height:300px}}
+  @media(min-width:901px){
+    body{height:100vh;overflow:hidden}
+    .wrap{height:100vh;min-height:0}
+    .grid>.card{overflow:auto;display:flex;flex-direction:column;min-height:0}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+  h2{margin:0 0 12px;font-size:1.05rem}
+  .zone{margin-bottom:14px}
+  .zone:last-child{margin-bottom:0}
+  .zone-title{font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .zone-title i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font:inherit;font-size:.92rem;padding:6px 12px;border-radius:999px;border:1.5px solid var(--c);background:#fff;color:var(--c);cursor:pointer}
+  .chip:hover{background:color-mix(in srgb,var(--c) 10%,#fff)}
+  .chip[aria-pressed="true"]{background:var(--c);color:#fff}
+  .note{font-size:.8rem;color:var(--muted);margin-top:6px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  input[type=number],select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100px;background:#fff;color:var(--ink)}
+  select{width:auto;max-width:100%}
+  .presets{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .presets button{font:inherit;font-size:.85rem;padding:4px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+  .presets button:hover{background:#eef1f6}
+  .presets button.on,.presets button.on:hover{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .opts{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .check{display:flex;align-items:center;gap:8px;font-size:.92rem;color:var(--ink);margin:0}
+  .mixed{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;display:flex;gap:16px;align-items:end;flex-wrap:wrap;background:#fbfcfe}
+  .switch{position:relative;display:flex;align-items:center;gap:10px;margin:0;font-size:.95rem;color:var(--ink);font-weight:600;cursor:pointer;padding-bottom:8px}
+  .switch input{position:absolute;opacity:0;width:1px;height:1px}
+  .track{width:42px;height:24px;border-radius:999px;background:#c3cad6;position:relative;flex:none;transition:background .15s}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+  .switch input:checked + .track{background:var(--z3)}
+  .switch input:checked + .track::after{transform:translateX(18px)}
+  .switch input:focus-visible + .track{outline:3px solid #f2a900;outline-offset:2px}
+  [hidden]{display:none !important}
+  .tablebtn{margin-left:auto;font:inherit;font-weight:700;padding:9px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+  .tablebtn:hover{background:#2a3a52}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;justify-content:center;align-items:flex-start;padding:16px;z-index:50}
+  .sheet{background:#fff;border-radius:12px;width:100%;max-width:1500px;max-height:100%;overflow:auto;padding:16px 20px 24px}
+  .sheet-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .sheet-head h2{margin:0;font-size:1.25rem}
+  .sheet-head span{color:var(--muted)}
+  .close{margin-left:auto;font:inherit;font-weight:700;padding:8px 16px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .close:hover{background:#eef1f6}
+  .tables{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+  @media(max-width:900px){.tables{grid-template-columns:1fr}}
+  .tb{border:2px solid var(--c);border-radius:10px;overflow:hidden;background:#fff}
+  .tb-head{background:var(--c);color:#fff;font-weight:800;font-size:1.15rem;text-align:center;padding:8px}
+  .tb-c{margin:0;padding:8px 10px;font-size:.82rem;line-height:1.35;min-height:4.6em}
+  .tb-c em{display:block;color:var(--muted);font-size:.76rem;margin-top:2px}
+  .tb table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .tb th,.tb td{padding:3px 6px;text-align:center;border:1px solid #fff}
+  .tb th.hw{background:#1d2a5c;color:#fff}
+  .tb th.hr{background:#d62839;color:#fff}
+  .tb tr.a td{background:#dbe9f8}
+  .tb tr.b td{background:#eaf2fb}
+  .tb tr.s td{background:#fbf1b8;font-weight:700}
+  .tb td:last-child{font-weight:700}
+  .gate{position:fixed;inset:0;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .gate-card{background:#fff;border-radius:14px;width:min(420px,100%);padding:24px;box-shadow:0 20px 50px rgba(15,23,42,.35)}
+  .gate-card h3{margin:0 0 6px;font-size:1.2rem}
+  .gate-card p{margin:0;color:var(--muted);font-size:.95rem}
+  .cap{margin:16px 0 10px;display:flex;align-items:center;gap:12px;background:#eef2f9;border:1px dashed #9aa7bb;border-radius:10px;padding:12px 14px}
+  .cap-q{font-size:1.6rem;font-weight:800;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cap input{flex:1;min-width:0;font:inherit;font-size:1.3rem;font-weight:700;text-align:center;padding:8px;border:1.5px solid #9aa7bb;border-radius:8px;width:100%}
+  .gate-card .gate-err{min-height:1.3em;margin:0 0 12px;color:#d62839;font-size:.9rem;font-weight:600}
+  .gate-btns{display:flex;gap:10px;justify-content:flex-end}
+  .gate-btns .close{margin-left:0}
+  .gate-ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .gate-ok:hover{background:#2a3a52}
+  .sbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .sbtns .close{margin-left:0}
+  .sbtn-primary{background:var(--z3);color:#fff;border-color:var(--z3)}
+  .sbtn-primary:hover{background:#157a3f}
+  .sbtn-danger{color:var(--z2);border-color:var(--z2)}
+  .msg{margin:-6px 0 12px;font-size:.9rem;min-height:1.2em;color:var(--muted)}
+  .msg.bad{color:var(--z2);font-weight:600}
+  .msg.good{color:var(--z3);font-weight:600}
+  .ed{font:inherit;font-size:.9rem;padding:2px 4px;border:1px solid #9aa7bb;border-radius:4px;text-align:center;background:#fff;color:var(--ink);width:68px}
+  .ed:disabled{background:#e6e9ef;color:var(--muted)}
+  .tb.uk{grid-column:1 / -1;justify-self:center;width:min(640px,100%)}
+  .tb.uk table{font-size:1rem}
+  .tb.uk td{padding:6px 8px}
+  #tenWrap{align-items:center;margin-top:10px}
+  #tenWrap .switch{padding-bottom:0}
+  #tenNote{margin:0}
+  .extra input:disabled{background:#eef1f6;color:var(--muted)}
+  textarea{width:100%;flex:1;min-height:200px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;resize:vertical;color:var(--ink);background:#fbfcfe}
+  .copy{margin-top:10px;flex:none;width:100%;font:inherit;font-weight:700;font-size:1.05rem;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+  .copy:hover{background:#2a3a52}
+  .copy.done{background:var(--z3)}
+  .err{color:var(--z2);font-size:.88rem;min-height:1.3em;margin-top:8px}
+  :focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+  footer{margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Europe courier rate – copy tool</h1>
+    <p>Rates effective from 20.10.2026. Select a country, set the kg range, then copy.</p>
+    <button type="button" class="tablebtn" id="openTable">Full Price Table</button>
+  </header>
+
+  <div class="grid">
+      <section class="card" aria-labelledby="c-h">
+        <h2 id="c-h">1. Country</h2>
+        <div id="countries"></div>
+      </section>
+
+      <section class="card" aria-labelledby="w-h">
+        <h2 id="w-h">2. Weight range (kg)</h2>
+        <div class="row">
+          <div><label for="from">From</label><input id="from" type="number" min="1" max="300" step="1" value="1"></div>
+          <div><label for="to">To</label><input id="to" type="number" min="1" max="300" step="1" value="10"></div>
+        </div>
+        <div class="presets" id="presets"></div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="mixed">
+          <label class="switch"><input type="checkbox" id="mixed"><span class="track"></span><span>Others (Mixed Item)</span></label>
+          <div class="extra"><label for="extra">Extra per kg (টাকা)</label><input id="extra" type="number" min="0" step="1" value="200" disabled></div>
+        </div>
+        <div class="mixed" id="tenWrap" hidden>
+          <label class="switch"><input type="checkbox" id="ten"><span class="track"></span><span>Add 10% Amount</span></label>
+          <span class="note" id="tenNote"></span>
+        </div>
+        <div class="opts">
+          <div>
+            <label for="fmt">Copy format</label>
+            <select id="fmt">
+              <option value="rate">Rate per kg only</option>
+              <option value="both">Rate per kg + total</option>
+              <option value="total">Total only</option>
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" id="hdr" checked> Add header line (country name + heading)</label>
+          <label class="check"><input type="checkbox" id="ftr" checked> Add footer line (weight increases, rate decreases)</label>
+        </div>
+      </section>
+
+    <section class="card" aria-labelledby="p-h">
+      <h2 id="p-h">3. Preview and copy</h2>
+      <textarea id="out" aria-label="Text to copy"></textarea>
+      <button type="button" class="copy" id="copy">Copy rates</button>
+      <p class="note">You can edit the text above before copying.</p>
+    </section>
+  </div>
+
+  <footer>Rates are in BDT per kg. Above 25 kg the slab rate applies to the whole shipment weight (total = kg × slab rate). Rates can change without notice. Update the <code>ZONES</code> object in this file when the chart changes.</footer>
+</div>
+
+<div class="overlay" id="tableOverlay" role="dialog" aria-modal="true" aria-labelledby="tbl-h" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="tbl-h">Full price table</h2>
+      <span>Rates effective from 20.10.2026. Rate in BDT per kg.</span>
+      <div class="sbtns">
+        <button type="button" class="close" id="editTable">Edit</button>
+        <button type="button" class="close sbtn-primary" id="saveTable" hidden>Save</button>
+        <button type="button" class="close" id="cancelEdit" hidden>Cancel</button>
+        <button type="button" class="close sbtn-danger" id="resetTable" hidden>Reset to original</button>
+        <button type="button" class="close" id="closeTable">Close</button>
+      </div>
+    </div>
+    <p class="msg" id="editMsg" role="status"></p>
+    <div class="tables" id="tables"></div>
+  </div>
+</div>
+
+<div class="gate" id="editGate" role="dialog" aria-modal="true" aria-labelledby="gate-h" hidden>
+  <div class="gate-card">
+    <h3 id="gate-h">Are you sure you want to edit the rates?</h3>
+    <p>Solve the question below to continue.</p>
+    <div class="cap">
+      <span class="cap-q" id="capQ"></span>
+      <input id="capA" type="text" inputmode="numeric" autocomplete="off" aria-label="Answer">
+    </div>
+    <p class="gate-err" id="capErr" role="alert"></p>
+    <div class="gate-btns">
+      <button type="button" class="close" id="gateCancel">Cancel</button>
+      <button type="button" class="close gate-ok" id="gateOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---- RATE DATA: edit here when the chart changes ---- */
+const ZONES = {
+  1: {
+    name: "EU Zone 1", color: "#1f5fbf",
+    countries: ["Germany","France","Belgium","Ireland","Netherlands","Austria","Denmark","Northern Ireland (BT)"],
+    rates: [5900,3300,2500,2300,2000,1900,1800,1700,1500,1300,1290,1280,1270,1260,1250,1200,1190,1195,1190,1180,1150,1140,1130,1120,1100],
+    heavy: 26,
+    slabs: [1050,1020,1000,970,960]
+  },
+  2: {
+    name: "EU Zone 2", color: "#d62839",
+    countries: ["Czech Republic","Italy","Poland","Portugal","Spain","Sweden"],
+    notes: "Portugal excludes Azores and Madeira. Spain excludes Canary Islands, Ceuta and Melilla.",
+    rates: [5900,3500,2600,2500,2000,1800,1700,1650,1600,1380,1350,1330,1310,1290,1270,1250,1230,1210,1190,1170,1150,1130,1110,1090,1080],
+    heavy: 26,
+    slabs: [1050,1060,1020,1010,1000]
+  },
+  3: {
+    name: "EU Zone 3", color: "#1b8a4b",
+    countries: ["Hungary","Slovenia","Estonia","Latvia","Lithuania","Slovak Republic","Bulgaria","Croatia","Romania","Finland"],
+    rates: [5850,3300,2550,2300,2000,1800,1600,1550,1500,1350,1330,1310,1290,1270,1250,1230,1220,1210,1200,1180,1160,1140,1120,1100,1090],
+    heavy: 26,
+    slabs: [1080,1080,1050,1020,990]
+  },
+  4: {
+    name: "United Kingdom", color: "#1d2a7a",
+    countries: ["United Kingdom"],
+    notes: "England, Scotland, Wales and Northern Ireland. UK rates start from 10 kg. For 500+ kg, contact JP Express.",
+    heavy: 31,
+    bands: [[10,15,999],[16,20,900],[21,30,800],[31,50,780],[51,99,770],[100,499,750]]
+  }
+};
+const EU_PRESETS = [["1–5",1,5],["5–10",5,10],["10–15",10,15],["15–20",15,20],["20–25",20,25],["1–10",1,10],["1–20",1,20],["1–25",1,25],["26–300",26,300]];
+const UK_PRESETS = [["10–30",10,30],["31–100+",31,100]];
+[1,2,3].forEach(i => ZONES[i].presets = EU_PRESETS);
+ZONES[4].presets = UK_PRESETS;
+[1,2,3].forEach(i => ZONES[i].slabRanges = [[26,30],[31,40],[41,70],[71,100],[101,300]]);
+
+const STORE_KEY = "jpx-europe-uk-rates-v1";
+
+function snapshotData(){
+  const d = {};
+  [1,2,3].forEach(i => { d[i] = { rates: ZONES[i].rates, slabs: ZONES[i].slabs, slabRanges: ZONES[i].slabRanges }; });
+  d[4] = { bands: ZONES[4].bands };
+  return JSON.parse(JSON.stringify(d));
+}
+const DEFAULTS = snapshotData();
+
+function applyData(d){
+  [1,2,3].forEach(i => { ZONES[i].rates = d[i].rates; ZONES[i].slabs = d[i].slabs; ZONES[i].slabRanges = d[i].slabRanges; });
+  ZONES[4].bands = d[4].bands;
+}
+
+function checkData(d){
+  const num = v => typeof v === "number" && isFinite(v);
+  const whole = v => Number.isInteger(v);
+  try {
+    for (const id of [1,2,3]){
+      const z = d[id], n = ZONES[id].name;
+      if (!Array.isArray(z.rates) || z.rates.length !== 25 || !z.rates.every(v => num(v) && v > 0)) return `${n}: every rate must be a number above 0.`;
+      if (!Array.isArray(z.slabs) || z.slabs.length !== 5 || !z.slabs.every(v => num(v) && v > 0)) return `${n}: every rate must be a number above 0.`;
+      const rg = z.slabRanges;
+      if (!Array.isArray(rg) || rg.length !== 5) return `${n}: weight ranges are missing.`;
+      if (rg[0][0] !== 26) return `${n}: the first range must start at 26 kg.`;
+      for (let i = 0; i < 5; i++){
+        const [a, b] = rg[i];
+        if (!whole(a) || !whole(b)) return `${n}: weights must be whole numbers.`;
+        if (b < a) return `${n}: in ${a}–${b} kg, From must not be more than To.`;
+        if (i > 0 && a !== rg[i-1][1] + 1) return `${n}: the range starting at ${a} kg must start at ${rg[i-1][1] + 1} kg, right after the previous range ends.`;
+      }
+      if (rg[4][1] > 10000) return `${n}: the last weight cannot be above 10000 kg.`;
+    }
+    const bd = d[4].bands, n = ZONES[4].name;
+    if (!Array.isArray(bd) || bd.length !== 6) return `${n}: weight bands are missing.`;
+    for (let i = 0; i < 6; i++){
+      const [a, b, r] = bd[i];
+      if (!num(r) || r <= 0) return `${n}: every rate must be a number above 0.`;
+      if (!whole(a) || !whole(b)) return `${n}: weights must be whole numbers.`;
+      if (a < 1) return `${n}: weights must be 1 kg or more.`;
+      if (b < a) return `${n}: in ${a}–${b} kg, From must not be more than To.`;
+      if (i > 0 && a !== bd[i-1][1] + 1) return `${n}: the range starting at ${a} kg must start at ${bd[i-1][1] + 1} kg, right after the previous range ends.`;
+    }
+    if (bd[5][1] > 10000) return `${n}: the last weight cannot be above 10000 kg.`;
+  } catch (e) { return "Rate data is not valid."; }
+  return "";
+}
+
+function loadSaved(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (checkData(d) === "") applyData(d);
+  } catch (e) { /* ignore broken or unavailable storage */ }
+}
+/* ----------------------------------------------------- */
+
+const $ = id => document.getElementById(id);
+const fmtN = n => n.toLocaleString("en-US");
+let state = { zone: 1, country: "France" };
+
+function renderPresets(){
+  const box = $("presets");
+  box.innerHTML = "";
+  ZONES[state.zone].presets.forEach(([label, f, t]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = label;
+    btn.dataset.from = f;
+    btn.dataset.to = t;
+    box.appendChild(btn);
+  });
+}
+
+function buildCountries(){
+  const box = $("countries");
+  box.innerHTML = "";
+  Object.entries(ZONES).forEach(([zid, z]) => {
+    const wrap = document.createElement("div");
+    wrap.className = "zone";
+    wrap.innerHTML = `<div class="zone-title"><i style="background:${z.color}"></i>${z.name}</div>`;
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    z.countries.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.style.setProperty("--c", z.color);
+      b.textContent = c;
+      b.dataset.zone = zid;
+      b.setAttribute("aria-pressed", String(c === state.country));
+      b.addEventListener("click", () => {
+        const prev = ZONES[state.zone];
+        state = { zone: Number(zid), country: c };
+        const zz = ZONES[zid];
+        if (prev.presets !== zz.presets){
+          $("from").value = zz.presets[0][1];
+          $("to").value = zz.presets[0][2];
+          renderPresets();
+        }
+        box.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        render();
+      });
+      chips.appendChild(b);
+    });
+    wrap.appendChild(chips);
+    if (z.notes){ const n = document.createElement("div"); n.className = "note"; n.textContent = z.notes; wrap.appendChild(n); }
+    box.appendChild(wrap);
+  });
+}
+
+function getBands(z){
+  if (z.bands){
+    const last = z.bands.length - 1;
+    const out = z.bands.map(([a, b, r], i) => [a, b, i === last ? `${a}+ kg` : `${a}–${b} kg`, r]);
+    const cf = z.bands[last][1] + 1;
+    out.push([cf, cf, `${cf}+ kg`, null]);
+    return out;
+  }
+  const last = z.slabRanges.length - 1;
+  return z.slabRanges.map(([a, b], i) => [a, b, i === last ? `${a}–${b}+ kg` : `${a}–${b} kg`, z.slabs[i]]);
+}
+function zoneMin(z){ return z.bands ? z.bands[0][0] : 1; }
+function zoneMax(z){ return z.bands ? z.bands[z.bands.length - 1][1] + 1 : z.slabRanges[z.slabRanges.length - 1][1]; }
+
+function markPreset(){
+  const f = parseInt($("from").value, 10), t = parseInt($("to").value, 10);
+  $("presets").querySelectorAll("button").forEach(b => {
+    const on = Number(b.dataset.from) === f && Number(b.dataset.to) === t;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function render(){
+  markPreset();
+  const z = ZONES[state.zone];
+  const max = zoneMax(z);
+  $("from").max = max; $("to").max = max;
+  let from = parseInt($("from").value, 10);
+  let to = parseInt($("to").value, 10);
+  const err = $("err");
+  err.textContent = "";
+
+  if (!Number.isInteger(from) || !Number.isInteger(to)){
+    err.textContent = "Enter both From and To weights.";
+    $("out").value = ""; return;
+  }
+  if (from < 1 || to > max || from > to){
+    err.textContent = from > to ? "From must be less than or equal to To." : `Weight must be between 1 and ${max} kg for ${z.name}.`;
+    $("out").value = ""; return;
+  }
+
+  const mode = $("fmt").value;
+  const ex = $("mixed").checked ? (parseFloat($("extra").value) || 0) : 0;
+  const showTen = to >= z.heavy;
+  $("tenWrap").hidden = !showTen;
+  $("tenNote").textContent = `Adds 10% to the rate for weights above ${z.heavy - 1} kg (rounded up to the next 10 taka).`;
+  const ten = showTen && $("ten").checked;
+  const adj = (v, startKg) => (ten && startKg >= z.heavy) ? Math.ceil(Math.round(v * 110) / 1000) * 10 : v;
+  const body = [];
+
+  if (z.rates){
+    for (let w = from; w <= Math.min(to, 25); w++){
+      const r = adj(z.rates[w - 1] + ex, w);
+      if (mode === "both")  body.push(`${w} kg: ${fmtN(r)} টাকা/কেজি = ${fmtN(r * w)} টাকা`);
+      if (mode === "rate")  body.push(`${w} kg: ${fmtN(r)} টাকা/কেজি`);
+      if (mode === "total") body.push(`${w} kg: ${fmtN(r * w)} টাকা`);
+    }
+  }
+
+  getBands(z).forEach(([a, b, label, base]) => {
+    if (to >= a && from <= b){
+      const r = base === null ? null : adj(base + ex, a);
+      if (r === null){ body.push(`${label}: JP Express এর সাথে যোগাযোগ করুন`); return; }
+      if (mode === "both")  body.push(`${label}: ${fmtN(r)} টাকা/কেজি (total = kg × ${fmtN(r)})`);
+      if (mode === "rate")  body.push(`${label}: ${fmtN(r)} টাকা/কেজি`);
+      if (mode === "total") body.push(`${label}: ${fmtN(r)} টাকা/কেজি × total kg`);
+    }
+  });
+
+  if (!body.length){
+    err.textContent = `${z.name} rates start from ${zoneMin(z)} kg. Set the range to ${zoneMin(z)} kg or more.`;
+    $("out").value = ""; return;
+  }
+
+  const lines = [];
+  if ($("hdr").checked){
+    lines.push(`${state.country} এ পণ্য পাঠানোর ক্ষেত্রে ওজন অনুযায়ী প্রতি কেজি শিপিং চার্জ :`, "");
+  }
+  lines.push(...body);
+  if ($("ftr").checked){
+    lines.push("", "পার্সেলের ওজন যত বাড়বে, প্রতি কেজিতে শিপিং চার্জ তত কম হবে।");
+  }
+
+  $("out").value = lines.join("\n");
+}
+
+async function copyText(text){
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = $("out");
+    ta.select();
+    try { return document.execCommand("copy"); } catch (e2) { return false; }
+  }
+}
+
+$("copy").addEventListener("click", async () => {
+  const btn = $("copy");
+  const ok = await copyText($("out").value);
+  btn.textContent = ok ? "Copied" : "Copy failed – select the text and copy manually";
+  btn.classList.toggle("done", ok);
+  setTimeout(() => { btn.textContent = "Copy rates"; btn.classList.remove("done"); }, 1800);
+});
+
+["from", "to"].forEach(id => $(id).addEventListener("input", render));
+$("fmt").addEventListener("change", render);
+$("mixed").addEventListener("change", () => { $("extra").disabled = !$("mixed").checked; render(); });
+$("extra").addEventListener("input", render);
+$("ten").addEventListener("change", render);
+$("hdr").addEventListener("change", render);
+$("ftr").addEventListener("change", render);
+$("presets").addEventListener("click", e => {
+  const b = e.target.closest("button[data-from]");
+  if (!b) return;
+  $("from").value = b.dataset.from;
+  $("to").value = b.dataset.to;
+  render();
+});
+
+const fmtLabel = l => l.replace("–", " – ").replace("kg", "KG");
+const numInput = (attrs, val) => `<input class="ed" type="number" min="0" step="1" ${attrs} value="${val}">`;
+
+function buildTables(editing){
+  const head = (first) => `<thead><tr><th class="hw">${first}</th><th class="hr">Rate (BDT/kg)</th></tr></thead>`;
+  const zones = [1, 2, 3].map(id => {
+    const z = ZONES[id];
+    const rows = z.rates.map((r, i) =>
+        `<tr class="${i % 2 ? "b" : "a"}"><td>${i + 1}</td><td>${editing ? numInput(`data-z="${id}" data-t="r" data-i="${i}"`, r) : fmtN(r)}</td></tr>`).join("")
+      + getBands(z).map(([a, b, label, r], i) => {
+          const w = editing
+            ? `${numInput(`data-z="${id}" data-t="sf" data-i="${i}"${i === 0 ? " disabled" : ""}`, a)} – ${numInput(`data-z="${id}" data-t="st" data-i="${i}"`, b)} KG`
+            : fmtLabel(label);
+          return `<tr class="s"><td>${w}</td><td>${editing ? numInput(`data-z="${id}" data-t="sr" data-i="${i}"`, r) : fmtN(r)}</td></tr>`;
+        }).join("");
+    return `<section class="tb" style="--c:${z.color}"><div class="tb-head">${z.name}</div>`
+      + `<p class="tb-c"><b>Countries:</b> ${z.countries.join(", ")}${z.notes ? `<em>${z.notes}</em>` : ""}</p>`
+      + `<table>${head("Weight/KG")}<tbody>${rows}</tbody></table></section>`;
+  }).join("");
+
+  const uk = ZONES[4];
+  const ukRows = getBands(uk).map(([a, b, label, r], i) => {
+    if (r === null) return `<tr class="s"><td>${a}+ KG (or more quantity)</td><td>Contact JP Express</td></tr>`;
+    const w = editing
+      ? `${numInput(`data-z="4" data-t="bf" data-i="${i}"`, a)} – ${numInput(`data-z="4" data-t="bt" data-i="${i}"`, b)} KG`
+      : fmtLabel(label);
+    const rate = editing ? `৳ ${numInput(`data-z="4" data-t="br" data-i="${i}"`, r)}` : `৳ ${fmtN(r)}`;
+    return `<tr class="${i % 2 ? "b" : "a"}"><td>${w}</td><td>${rate}</td></tr>`;
+  }).join("");
+  const ukHtml = `<section class="tb uk" style="--c:${uk.color}"><div class="tb-head">United Kingdom (UK)</div>`
+    + `<p class="tb-c" style="min-height:0"><b>Countries:</b> England, Scotland, Wales and Northern Ireland.</p>`
+    + `<table>${head("Weight Range (KG)")}<tbody>${ukRows}</tbody></table></section>`;
+
+  $("tables").innerHTML = zones + ukHtml;
+}
+
+function readEdits(){
+  const d = snapshotData();
+  document.querySelectorAll("#tables input[data-z]").forEach(inp => {
+    const id = inp.dataset.z, t = inp.dataset.t, i = Number(inp.dataset.i);
+    const v = inp.value.trim() === "" ? NaN : Number(inp.value);
+    if (id === "4"){
+      const bd = d[4].bands[i];
+      if (t === "bf") bd[0] = v;
+      if (t === "bt") bd[1] = v;
+      if (t === "br") bd[2] = v;
+    } else {
+      const zd = d[id];
+      if (t === "r") zd.rates[i] = v;
+      if (t === "sr") zd.slabs[i] = v;
+      if (t === "sf") zd.slabRanges[i][0] = v;
+      if (t === "st") zd.slabRanges[i][1] = v;
+    }
+  });
+  return d;
+}
+
+let editing = false;
+function msg(text, kind){
+  const m = $("editMsg");
+  m.textContent = text || "";
+  m.className = "msg" + (kind ? " " + kind : "");
+}
+function setEditing(on){
+  editing = on;
+  $("editTable").hidden = on;
+  $("saveTable").hidden = !on;
+  $("cancelEdit").hidden = !on;
+  $("resetTable").hidden = !on;
+  $("closeTable").hidden = on;
+  buildTables(on);
+}
+
+let lastFocus = null;
+function openTable(){
+  lastFocus = document.activeElement;
+  setEditing(false);
+  msg("");
+  $("tableOverlay").hidden = false;
+  $("closeTable").focus();
+}
+function closeTable(){
+  $("tableOverlay").hidden = true;
+  if (lastFocus) lastFocus.focus();
+}
+
+$("openTable").addEventListener("click", openTable);
+$("closeTable").addEventListener("click", closeTable);
+$("tableOverlay").addEventListener("click", e => { if (e.target === $("tableOverlay") && !editing) closeTable(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || $("tableOverlay").hidden) return;
+  if (!$("editGate").hidden){ closeGate(); return; }
+  if (editing){ setEditing(false); msg("Changes cancelled."); } else closeTable();
+});
+
+let capAnswer = 0;
+function newCaptcha(){
+  const a = 2 + Math.floor(Math.random() * 29);
+  const b = 2 + Math.floor(Math.random() * 29);
+  capAnswer = a + b;
+  $("capQ").textContent = `${a} + ${b} = ?`;
+  $("capA").value = "";
+}
+function openGate(){
+  newCaptcha();
+  $("capErr").textContent = "";
+  $("editGate").hidden = false;
+  $("capA").focus();
+}
+function closeGate(){
+  $("editGate").hidden = true;
+  if (!$("editTable").hidden) $("editTable").focus();
+}
+function confirmGate(){
+  if (parseInt($("capA").value, 10) === capAnswer){
+    $("editGate").hidden = true;
+    setEditing(true);
+    msg("Edit prices and weight ranges, then click Save. Saved in this browser.");
+  } else {
+    $("capErr").textContent = "Wrong answer. Try this new question.";
+    newCaptcha();
+    $("capA").focus();
+  }
+}
+$("editTable").addEventListener("click", openGate);
+$("gateCancel").addEventListener("click", closeGate);
+$("gateOk").addEventListener("click", confirmGate);
+$("capA").addEventListener("keydown", e => { if (e.key === "Enter") confirmGate(); });
+$("editGate").addEventListener("click", e => { if (e.target === $("editGate")) closeGate(); });
+$("cancelEdit").addEventListener("click", () => { setEditing(false); msg("Changes cancelled."); });
+$("saveTable").addEventListener("click", () => {
+  const d = readEdits();
+  const e = checkData(d);
+  if (e){ msg(e, "bad"); return; }
+  applyData(d);
+  let stored = true;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); } catch (err) { stored = false; }
+  setEditing(false);
+  render();
+  msg(stored ? "Saved. New prices are now used in the copy tool." : "Updated for this session only. This browser blocked saving.", stored ? "good" : "bad");
+});
+$("resetTable").addEventListener("click", () => {
+  if (!confirm("Reset all rates to the original chart values?")) return;
+  applyData(JSON.parse(JSON.stringify(DEFAULTS)));
+  try { localStorage.removeItem(STORE_KEY); } catch (err) {}
+  setEditing(false);
+  render();
+  msg("Rates reset to the original chart.", "good");
+});
+
+loadSaved();
+buildTables(false);
+renderPresets();
+buildCountries();
+render();
+</script>
+</body>
+</html>
