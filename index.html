@@ -152,6 +152,9 @@
   @keyframes glow{from{box-shadow:0 0 4px rgba(255,77,109,.25)}to{box-shadow:0 0 16px rgba(255,77,109,.7)}}
   @keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,77,109,.7)}80%,100%{box-shadow:0 0 0 10px rgba(255,77,109,0)}}
   @media (prefers-reduced-motion:reduce){.commission,.commission::before,.commission::after,.mixed.hot,.mixed.hot .track{animation:none !important}}
+  .aus-grid{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
+  @media(max-width:1300px){.aus-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:700px){.aus-grid{grid-template-columns:1fr}}
   .sub{background:#1d2a5c;color:#fff;font-weight:700;padding:5px 8px;font-size:.85rem;margin-top:10px;text-align:center}
   .us-title{grid-column:1 / -1;background:linear-gradient(90deg,#1d2a5c,#d9480f);color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;font-size:1.15rem;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
   .us-title span{font-weight:600;font-size:.9rem;opacity:.9}
@@ -287,7 +290,7 @@
   <div class="sheet">
     <div class="sheet-head">
       <h2 id="tbl-h">Full price table</h2>
-      <span>Europe and UK effective 20.10.2026. USA and Canada effective 01.11.2026. Rates in BDT.</span>
+      <span>Europe and UK effective 20.10.2026. USA, Canada and Australia effective 01.11.2026. Rates in BDT (Australia C and D in USD).</span>
       <div class="sbtns">
         <button type="button" class="close" id="editTable">Edit</button>
         <button type="button" class="close sbtn-primary" id="saveTable" hidden>Save</button>
@@ -376,6 +379,31 @@ const ZONES = {
         clothMed: [[0.5,8000],[1,10500]], liqMin: 1500
       }
     }
+  },
+  6: {
+    name: "Australia", color: "#0f766e",
+    countries: ["Australia"],
+    notes: "Delivery 10 working days. Customs duty and other charges apply in Australia.",
+    aus: true, heavy: 21, mixedKey: "us", mixedLabel: "Cloth & Mixed item Dry Food / Fish", mixedDefault: 150,
+    data: {
+      A: {
+        nondoc: [[0.5,3687.85],[1,4940.82],[2,5927.22],[3,7786.87],[4,9500],[5,10000],[6,10500],[7,12000],[8,14000],[9,15500],[10,17500]],
+        bulk: [[11,15,1500],[16,20,1350],[21,30,1050],[31,40,995],[41,50,980],[51,60,950],[61,70,940],[71,100,890],[101,300,870],[301,500,850],[501,1000,820]]
+      },
+      B: {
+        docs: [[0.5,4300],[1,5500],[1.5,6000],[2,7000]],
+        nondoc: [[0.5,5900],[1,6900],[2,7900],[3,9500],[4,12000],[5,14500],[6,15000],[7,16500],[8,17000],[9,17500],[10,18500]],
+        bulk: [[11,15,1580],[16,20,1450],[21,30,1190],[31,50,1080],[51,70,1070],[71,100,1050],[101,1000,1020]]
+      },
+      C: {
+        usd: [[0.5,40],[1,45],[1.5,53],[2,60],[2.5,70],[3,80],[3.5,85],[4,90],[4.5,98],[5,105],[5.5,107],[6,110],[6.5,115],[7,120],[8,130],[9,140],[10,150]],
+        medicine: [[0.5,8500],[1,11500],[1.5,13000],[2,18000]],
+        liquid: [[0.5,2500],[1,3500],[1.5,4500],[2,5500],[2.5,6500]]
+      },
+      D: {
+        usd: [[1,45],[2,65],[3,85],[4,95],[5,105],[6,110],[7,120],[8,130],[9,140],[10,150]]
+      }
+    }
   }
 };
 const EU_PRESETS = [["1–5",1,5],["1–9",1,9],["10–20",10,20],["15–25",15,25],["26–30",26,30],["30–40",30,40],["26–300+",26,300]];
@@ -391,20 +419,22 @@ function snapshotData(){
   [1,2,3].forEach(i => { d[i] = { rates: ZONES[i].rates, slabs: ZONES[i].slabs, slabRanges: ZONES[i].slabRanges }; });
   d[4] = { bands: ZONES[4].bands };
   d[5] = ZONES[5].data;
+  d[6] = ZONES[6].data;
   return JSON.parse(JSON.stringify(d));
 }
 const DEFAULTS = snapshotData();
 const mixedStore = { eu: { on: false, amount: "200" }, us: { on: false, amount: "150" } };
 const mKey = z => z.mixedKey || "eu";
-const gKey = z => z.usa ? "us" : (z.bands ? "uk" : "eu");
+const gKey = z => z.usa ? "us" : (z.aus ? "au" : (z.bands ? "uk" : "eu"));
 const US_PRESETS = [["1–5",1,5],["6–10",6,10],["1–10",1,10],["11–15",11,15],["16–20",16,20],["21–30",21,30],["31–100",31,100],["101+",101,1000]];
+const AUS_PRESETS = [["0.5–5",0.5,5],["1–5",1,5],["6–10",6,10],["1–10",1,10],["11–15",11,15],["16–20",16,20],["21–30",21,30],["31–100",31,100],["101+",101,1000]];
 function presetList(){
   const z = ZONES[state.zone];
-  if (!z.usa) return z.presets;
+  if (!z.usa && !z.aus) return z.presets;
   const t = $("ptype").value;
-  if (t === "docs") return [["0.5–1",0.5,1]];
-  if (t === "medicine") return [["0.5–3",0.5,3],["0.5–1",0.5,1]];
-  return US_PRESETS;
+  if (t === "docs") return z.aus ? [["0.5–2",0.5,2]] : [["0.5–1",0.5,1]];
+  if (t === "medicine") return z.aus ? [["0.5–2",0.5,2],["0.5–1",0.5,1]] : [["0.5–3",0.5,3],["0.5–1",0.5,1]];
+  return z.aus ? AUS_PRESETS : US_PRESETS;
 }
 function swapMixed(a, b){
   mixedStore[a] = { on: $("mixed").checked, amount: $("extra").value };
@@ -418,6 +448,7 @@ function applyData(d){
   [1,2,3].forEach(i => { ZONES[i].rates = d[i].rates; ZONES[i].slabs = d[i].slabs; ZONES[i].slabRanges = d[i].slabRanges; });
   ZONES[4].bands = d[4].bands;
   ZONES[5].data = d[5];
+  ZONES[6].data = d[6];
 }
 
 function checkData(d){
@@ -466,6 +497,27 @@ function checkData(d){
       }
       if (sv.bulk[6][1] > 10000) return `${sn}: the last weight cannot be above 10000 kg.`;
     }
+    const au = d[6], an = ZONES[6].name, df = DEFAULTS[6];
+    const sameLen = (x, y) => Array.isArray(x) && x.length === y.length;
+    const priceOk = arr => arr.every(r => num(r[1]) && r[1] > 0);
+    if (!au) return `${an}: rate data is missing.`;
+    for (const [k, key] of [["A","nondoc"],["B","docs"],["B","nondoc"],["C","usd"],["C","medicine"],["C","liquid"],["D","usd"]]){
+      if (!au[k] || !sameLen(au[k][key], df[k][key])) return `${an}: rate data is missing.`;
+      if (!priceOk(au[k][key])) return `${an}: every rate must be a number above 0.`;
+    }
+    for (const k of ["A","B"]){
+      const bk = au[k].bulk;
+      if (!sameLen(bk, df[k].bulk)) return `${an}: rate data is missing.`;
+      for (let i = 0; i < bk.length; i++){
+        const [a, b, r] = bk[i];
+        if (!num(r) || r <= 0) return `${an}: every rate must be a number above 0.`;
+        if (!whole(a) || !whole(b)) return `${an}: weights must be whole numbers.`;
+        if (b < a) return `${an}: in ${a}–${b} kg, From must not be more than To.`;
+        if (i === 0 && a !== 11) return `${an}: bulk rates must start at 11 kg.`;
+        if (i > 0 && a !== bk[i-1][1] + 1) return `${an}: the range starting at ${a} kg must start at ${bk[i-1][1] + 1} kg, right after the previous range ends.`;
+      }
+      if (bk[bk.length - 1][1] > 10000) return `${an}: the last weight cannot be above 10000 kg.`;
+    }
   } catch (e) { return "Rate data is not valid."; }
   return "";
 }
@@ -476,6 +528,7 @@ function loadSaved(){
     if (!raw) return;
     const d = JSON.parse(raw);
     if (d && !d[5]) d[5] = JSON.parse(JSON.stringify(DEFAULTS[5]));
+    if (d && !d[6]) d[6] = JSON.parse(JSON.stringify(DEFAULTS[6]));
     if (checkData(d) === "") applyData(d);
   } catch (e) { /* ignore broken or unavailable storage */ }
 }
@@ -560,8 +613,111 @@ function markPreset(){
   });
 }
 
+function fillAddAus(){
+  if (addCourier === "AUS") return;
+  addCourier = "AUS";
+  [["medKg", "medicine"], ["liqKg", "liquid"]].forEach(([id, key]) => {
+    const sel = $(id), old = sel.value;
+    sel.innerHTML = ZONES[6].data.C[key].map(([w]) => `<option value="${w}">${w} kg</option>`).join("");
+    if (Array.from(sel.options || []).some(o => o.value === old)) sel.value = old;
+  });
+}
+
+function renderAus(z){
+  const d = z.data, t = $("ptype").value, err = $("err");
+  err.textContent = "";
+  const rated = t === "clothing" || t === "other";
+  const mixedOn = rated && $("mixed").checked;
+  $("mixedWrap").hidden = !rated;
+  $("mixedHint").hidden = !rated;
+  $("dhlWrap").hidden = true;
+  $("usaAdd").hidden = !rated;
+  fillAddAus();
+  $("medKg").disabled = !$("medOn").checked;
+  $("liqKg").disabled = !$("liqOn").checked;
+  const svc = (t === "clothing" && !mixedOn) ? "A" : "B";
+  $("usaInfo").textContent = t === "docs" ? "Documents · Service B, 0.5 kg to 2 kg."
+    : t === "medicine" ? "Medicine · fixed price from the Medicine & All-item Cargo table."
+    : svc === "A" ? "Service A (Standard) · Delivery 10 working days. Only garments, jute, books and similar items. Food, dry fish, liquid and medicine are not allowed."
+    : "Service B (General) · Delivery 10 working days. Other permitted items (bag, shoe etc.). Confirm item eligibility before booking.";
+
+  let from = parseFloat($("from").value), to = parseFloat($("to").value);
+  if (!isFinite(from) || !isFinite(to)){ err.textContent = "Enter both From and To weights."; $("out").value = ""; return; }
+  const max = t === "docs" || t === "medicine" ? 2 : d[svc].bulk[d[svc].bulk.length - 1][1];
+  $("from").max = max; $("to").max = max;
+  if (from > to){ err.textContent = "From must be less than or equal to To."; $("out").value = ""; return; }
+  if (from < 0.5 || to > max){
+    err.textContent = t === "docs" ? "Documents are available from 0.5 kg to 2 kg."
+      : t === "medicine" ? "Medicine prices are available from 0.5 kg to 2 kg."
+      : `Weight must be between 0.5 and ${max} kg.`;
+    $("out").value = ""; return;
+  }
+  const stepOk = v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
+  if (!stepOk(from) || !stepOk(to)){ err.textContent = "Use 0.5 kg steps."; $("out").value = ""; return; }
+
+  const showTen = rated && to >= z.heavy;
+  $("tenWrap").hidden = !showTen;
+  $("tenNote").textContent = `Adds 10% to the rate for weights of ${z.heavy} kg or more (rounded up to the next 10 taka).`;
+  const ten = showTen && $("ten").checked;
+  const adj = (v, startKg) => (ten && startKg >= z.heavy) ? Math.ceil(Math.round(v * 110) / 1000) * 10 : v;
+  const ex = mixedOn ? (parseFloat($("extra").value) || 0) : 0;
+  const mode = $("fmt").value;
+  const body = [];
+
+  if (t === "docs"){
+    d.B.docs.forEach(([w, p]) => { if (w >= from && w <= to) body.push(`${w} kg: ${fmtN(Math.round(p))} টাকা`); });
+  } else if (t === "medicine"){
+    d.C.medicine.forEach(([w, p]) => { if (w >= from && w <= to) body.push(`Medicine ${w} kg: ${fmtN(Math.round(p))} টাকা`); });
+  } else {
+    const sv = d[svc];
+    sv.nondoc.forEach(([w, p]) => {
+      if (w < from || w > to) return;
+      const total = p + ex * w;
+      if (w < 1){ body.push(`${w} kg: ${fmtN(Math.round(total))} টাকা`); return; }
+      const rate = Math.round(total / w);
+      if (mode === "both")  body.push(`${w} kg: ${fmtN(rate)} টাকা/কেজি = ${fmtN(Math.round(total))} টাকা`);
+      if (mode === "rate")  body.push(`${w} kg: ${fmtN(rate)} টাকা/কেজি`);
+      if (mode === "total") body.push(`${w} kg: ${fmtN(Math.round(total))} টাকা`);
+    });
+    sv.bulk.forEach(([a, b, base], i) => {
+      if (to < a || from > b) return;
+      const label = i === sv.bulk.length - 1 ? `${a}+ kg` : `${a}–${b} kg`;
+      const r = adj(base + ex, a);
+      if (mode === "both")  body.push(`${label}: ${fmtN(r)} টাকা/কেজি (total = kg × ${fmtN(r)})`);
+      if (mode === "rate")  body.push(`${label}: ${fmtN(r)} টাকা/কেজি`);
+      if (mode === "total") body.push(`${label}: ${fmtN(r)} টাকা/কেজি × total kg`);
+    });
+    const medW = parseFloat($("medKg").value), liqW = parseFloat($("liqKg").value);
+    const medP = $("medOn").checked ? priceAt(d.C.medicine, medW) : 0;
+    const liqP = $("liqOn").checked ? priceAt(d.C.liquid, liqW) : 0;
+    if ($("medOn").checked) body.push(`Medicine ${medW} kg: ${fmtN(Math.round(medP))} টাকা (আলাদা চার্জ)`);
+    if ($("liqOn").checked) body.push(`Liquid item ${liqW} kg: ${fmtN(Math.round(liqP))} টাকা (আলাদা চার্জ)`);
+    if (from === to && ($("medOn").checked || $("liqOn").checked)){
+      let base = null;
+      if (to <= 10){ const r = sv.nondoc.find(x => x[0] === to); if (r) base = r[1] + ex * to; }
+      else { const band = sv.bulk.find(([a, b]) => to >= a && to <= b); base = adj(band[2] + ex, band[0]) * to; }
+      if (base !== null){
+        const parts = [`${to} kg`];
+        if ($("medOn").checked) parts.push(`Medicine ${medW} kg`);
+        if ($("liqOn").checked) parts.push(`Liquid ${liqW} kg`);
+        body.push("", `মোট (${parts.join(" + ")}): ${fmtN(Math.round(base + medP + liqP))} টাকা`);
+      }
+    }
+  }
+
+  if (!body.length){ err.textContent = "No rate found for this range."; $("out").value = ""; return; }
+  const lines = [];
+  if ($("hdr").checked){
+    const perKg = rated && mode !== "total";
+    lines.push(`${state.country} এ পণ্য পাঠানোর ক্ষেত্রে ওজন অনুযায়ী ${perKg ? "প্রতি কেজি " : ""}শিপিং চার্জ :`, "");
+  }
+  lines.push(...body);
+  if ($("ftr").checked && rated && mode !== "total") lines.push("", "পার্সেলের ওজন যত বাড়বে, প্রতি কেজিতে শিপিং চার্জ তত কম হবে।");
+  $("out").value = lines.join("\n");
+}
+
 function syncControls(z){
-  const us = !!z.usa;
+  const us = !!(z.usa || z.aus);
   $("usaTop").hidden = !us;
   if (!us) { $("usaAdd").hidden = true; $("dhlWrap").hidden = true; $("mixedWrap").hidden = false; $("mixedHint").hidden = true; }
   $("from").step = us ? "0.5" : "1";
@@ -714,6 +870,7 @@ function renderCore(){
   const z = ZONES[state.zone];
   syncControls(z);
   if (z.usa){ renderUsa(z); return; }
+  if (z.aus){ renderAus(z); return; }
   const max = zoneMax(z);
   $("from").max = max; $("to").max = max;
   let from = parseInt($("from").value, 10);
@@ -822,7 +979,7 @@ $("presets").addEventListener("click", e => {
 });
 
 const fmtLabel = l => l.replace("–", " – ").replace("kg", "KG");
-const numInput = (attrs, val) => `<input class="ed" type="number" min="0" step="1" ${attrs} value="${val}">`;
+const numInput = (attrs, val) => `<input class="ed" type="number" min="0" step="any" ${attrs} value="${val}">`;
 
 const EXTRA_ROWS = [["DRY FOOD / KG","150.00"],["DRY FISH / KG","150.00"],["METAL / KG","150.00"],["OTHERS CRITICAL ITEM","AS PER CONTRACT"],["MINIMUM EXTRA CHARGE","1,500.00"]];
 
@@ -866,6 +1023,42 @@ function usaTablesHtml(editing){
     + `<div class="us-note"><b>Important note:</b> Duty and Tax not Including. Before booking please check the import regulations and carrier acceptance of USA &amp; Canada.</div>`;
 }
 
+function ausTablesHtml(editing){
+  const d = ZONES[6].data;
+  const ip = (path, val) => editing ? numInput(`data-z="6" data-p="${path}"`, val) : fmtN(val);
+  const w2 = w => Number(w).toFixed(2);
+  const alt = i => i % 2 ? "b" : "a";
+  const tr = (a, b, cls) => `<tr class="${cls}"><td>${a}</td><td>${b}</td></tr>`;
+  const sub = (title, h1, h2, rows) => `<div class="sub">${title}</div><table><thead><tr><th class="hw">${h1}</th><th class="hr">${h2}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const keyed = (k, key, label) => d[k][key].map(([w, p], i) => tr(label(w), ip(`${k}.${key}.${i}.1`, p), alt(i))).join("");
+  const bulk = (k, title) => sub(title, "Weight (KG)", "BDT", d[k].bulk.map(([a, b, r], i) => {
+    const last = i === d[k].bulk.length - 1;
+    const w = editing
+      ? `${numInput(`data-z="6" data-p="${k}.bulk.${i}.0"${i === 0 ? " disabled" : ""}`, a)} – ${numInput(`data-z="6" data-p="${k}.bulk.${i}.1"`, b)}`
+      : (last ? `${a}+` : `${a} – ${b}`);
+    return tr(w, ip(`${k}.bulk.${i}.2`, r), alt(i));
+  }).join(""));
+  const stat = rows => rows.map(([a, b]) => tr(a, b, "s")).join("");
+  const card = (letter, title, color, cond, inner) => `<section class="tb" style="--c:${color}"><div class="tb-head">${letter} – ${title}</div><p class="tb-c"><b>Conditions:</b> ${cond}</p>${inner}</section>`;
+
+  const A = card("A", "STANDARD SERVICE", "#ea580c", "Only garments, jute, books &amp; similar general items. Food, dry fish, liquid &amp; medicine are not allowed. Delivery 10 working days.",
+    sub("RATE CHART", "Weight (KG)", "BDT", keyed("A", "nondoc", w2)) + bulk("A", "A – BULK SHIPMENT RATE (PER KG)"));
+  const B = card("B", "GENERAL SERVICE", "#2f6fdd", "Food, dry fish &amp; liquid medicine are not allowed. Other permitted items can be sent. Please confirm item eligibility before booking. Delivery 10 working days.",
+    sub("DOCUMENTS", "Weight (KG)", "BDT", keyed("B", "docs", w2)) + sub("NON DOCUMENTS", "Weight (KG)", "BDT", keyed("B", "nondoc", w2)) + bulk("B", "B – BULK SHIPMENT RATE (PER KG)"));
+  const C = card("C", "MEDICINE &amp; ALL-ITEM CARGO", "#d62839", "All types of permitted medicine and other items can be sent. Maximum 10 KG per carton. Liquid items require a separate additional charge. Delivery 10 working days.",
+    sub("RATE CHART", "Weight (KG)", "Per KG (USD)", keyed("C", "usd", w2))
+    + sub("EXTRA ITEM CHARGES PER KGS", "Item", "Rate (BDT)", stat([["Dry Food / KG","150.00"],["Dry Fish / KG","150.00"],["Metal / KG","200.00"],["Minimum Extra Charge","1,500.00"]]))
+    + sub("MEDICINE", "Medicine weight", "BDT", keyed("C", "medicine", w => `Medicine – ${w2(w)} KG`))
+    + sub("LIQUID ITEM EXTRA CHARGES", "Weight", "BDT", keyed("C", "liquid", w => `${w2(w)} KG`) + stat([["Minimum Extra Charge","3,500"]])));
+  const D = card("D", "SELECTIVE CARGO SERVICE", "#16a34a", "Medicine, liquid item, clay, metal &amp; glass item are not allowed. Other permitted items can be sent. Delivery 10 working days.",
+    sub("RATE CHART", "Weight (KG)", "Per KG (USD)", keyed("D", "usd", w2))
+    + sub("EXTRA ITEM CHARGES", "Extra item", "BDT", stat([["Dry Food / Box","5,500.00"],["FISH / Box","7,500.00"],["Cosmetics / Box","7,500.00"],["Minimum Extra Charge","5,000.00"]])));
+
+  return `<div class="us-title">Australia – International Courier Rate Chart <span>Effect from 01/11/2026</span></div>`
+    + `<div class="aus-grid">${A}${B}${C}${D}</div>`
+    + `<div class="us-note"><b>Important notice:</b> Before booking, please check the import regulations and carrier acceptance of Australia (especially for B, C &amp; D services). Proper packaging must be done. Customs duty &amp; other applicable charges apply if it comes from customs in Australia.</div>`;
+}
+
 function setPath(obj, path, v){
   const ks = path.split(".");
   let o = obj;
@@ -903,7 +1096,7 @@ function buildTables(editing){
     + `<p class="tb-c" style="min-height:0"><b>Countries:</b> England, Scotland, Wales and Northern Ireland.</p>`
     + `<table>${head("Weight Range (KG)")}<tbody>${ukRows}</tbody></table></section>`;
 
-  $("tables").innerHTML = zones + ukHtml + usaTablesHtml(editing);
+  $("tables").innerHTML = zones + ukHtml + usaTablesHtml(editing) + ausTablesHtml(editing);
 }
 
 function readEdits(){
@@ -912,6 +1105,7 @@ function readEdits(){
     const id = inp.dataset.z, t = inp.dataset.t, i = Number(inp.dataset.i);
     const v = inp.value.trim() === "" ? NaN : Number(inp.value);
     if (id === "5"){ setPath(d[5], inp.dataset.p, v); return; }
+    if (id === "6"){ setPath(d[6], inp.dataset.p, v); return; }
     if (id === "4"){
       const bd = d[4].bands[i];
       if (t === "bf") bd[0] = v;
